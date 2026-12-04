@@ -37,14 +37,14 @@
 </head>
 <body>
 <main>
-  <div class="top"><span>Complete los datos del pedido. El correo se arma solo.</span><span class="chip" id="cod"></span></div>
+  <div class="top"><span id="intro">Complete los datos del pedido. El correo se arma solo.</span><span class="chip" id="cod"></span></div>
 
   <div class="grid">
     <div><label>Solicitante (elija o escriba uno nuevo)</label><input id="sol" list="sols" autocomplete="off"><datalist id="sols"></datalist></div>
     <div><label>Área / Servicio</label><input id="area"></div>
     <div><label>Medio del pedido</label><select id="medio"></select></div>
     <div><label>Correo de destino (Para)</label><input id="para" type="email" placeholder="nombre@institucion.gob.pe"></div>
-    <div><label>Fecha del pedido</label><input id="fecha" type="date"></div>
+    <div><label id="lblFecha">Fecha del pedido</label><input id="fecha" type="date"></div>
     <div><label>Enviado por</label><select id="por"></select></div>
   </div>
 
@@ -74,7 +74,7 @@
   var D = <?!= datos ?>;
   var NL = String.fromCharCode(10);
   var CAMPOS = ['sol', 'area', 'medio', 'para', 'fecha', 'por'];
-  var paso = 1;
+  var paso = 1, buscando = false;
   var FRASE = { 'WhatsApp': 'por WhatsApp', 'Correo institucional': 'por correo institucional',
     'Presencial': 'de forma presencial', 'Documento / Memorando': 'mediante documento', 'Teléfono': 'por teléfono' };
   function el(id) { return document.getElementById(id); }
@@ -94,12 +94,32 @@
     armar();
   }
 
+  function pintarPdfs() {
+    el('pdfs').innerHTML = D.filas.length ? D.filas.map(function (r) {
+      return esc(r.pdf || '(sin nombre de PDF: falta fecha de fallecimiento)'); }).join('<br>') : '(ninguno)';
+  }
+
+  function armarDiario(n, lista) {
+    var fecha = dmy(el('fecha').value);
+    el('asunto').value = n ? 'Certificados de defunción del ' + fecha + ' – envío diario [' + D.codigo + ']' : '';
+    el('cuerpo').value = n ? el('sol').value + ':' + NL + NL + 'Buen día. Le envío la copia escaneada ' +
+      (n === 1 ? 'del certificado de defunción recibido' : 'de los certificados de defunción recibidos') +
+      ' en Archivo el ' + fecha + ':' + NL + NL + lista + NL + NL + 'Total: ' + n + (n === 1 ? ' certificado' : ' certificados') +
+      '. Código de envío: ' + D.codigo + '.' + NL + NL + 'Atentamente,' : '';
+    if (buscando) { el('accion').disabled = true; aviso('', 'Buscando certificados…'); return; }
+    if (paso === 1) {
+      el('accion').disabled = !n;
+      aviso(n ? '' : 'err', n ? 'Paso 1 de 2' : 'No hay certificados recibidos el ' + fecha + ': no se envía nada.');
+    }
+  }
+
   function armar() {
     var n = D.filas.length, medio = el('medio').value;
     var frase = FRASE[medio] || (medio ? 'por ' + medio.toLowerCase() : 'por [medio]');
     var lista = D.filas.map(function (r, i) {
       return (i + 1) + '. ' + r.nombre + ' – DNI ' + r.dni + (r.tipo === 'Informe de Defunción' ? ' (Informe de Defunción)' : '');
     }).join(NL);
+    if (D.modo === 'diario') { armarDiario(n, lista); el('resumen').textContent = el('asunto').value || '(sin certificados)'; return; }
     el('asunto').value = 'Envío de ' + (n === 1 ? 'copia de certificado' : 'copias de certificados') +
       ' de defunción [' + D.codigo + ']';
     el('cuerpo').value = (el('sol').value || 'Dr(a). [Apellido]') + ':' + NL + NL +
@@ -168,7 +188,24 @@
   opciones('por', D.personal);
   el('fecha').value = D.hoy;
   el('cc').value = D.cc || '(Configure los correos de CC en la hoja Listas, columna H)';
-  el('pdfs').innerHTML = D.filas.map(function (r) { return esc(r.pdf || '(sin nombre de PDF: falta fecha de fallecimiento)'); }).join('<br>');
+  pintarPdfs();
+  if (D.modo === 'diario') {
+    el('intro').textContent = 'Envío diario a Epidemiología: certificados recibidos en Archivo en la fecha elegida.';
+    el('lblFecha').textContent = 'Fecha de recepción';
+    el('sol').value = D.diario.nombre; el('area').value = D.diario.area; el('para').value = D.diario.correo;
+    el('medio').value = D.medios[0];
+    ['sol', 'area', 'para', 'medio'].forEach(function (id) { el(id).disabled = true; });
+    var espera;
+    var recargar = function () {
+      buscando = true; armar(); clearTimeout(espera);
+      espera = setTimeout(function () {
+        google.script.run.withSuccessHandler(function (f) { buscando = false; D.filas = f; pintarPdfs(); armar(); })
+          .withFailureHandler(function (e) { buscando = false; aviso('err', e.message); }).filasPorFecha(el('fecha').value);
+      }, 400);
+    };
+    el('fecha').addEventListener('input', recargar);
+    el('fecha').addEventListener('change', recargar);
+  }
   el('sol').addEventListener('change', elegirSolicitante);
   el('sol').addEventListener('input', elegirSolicitante);
   ['medio', 'fecha', 'por'].forEach(function (id) { el(id).addEventListener('input', armar); el(id).addEventListener('change', armar); });

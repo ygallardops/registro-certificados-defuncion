@@ -6,6 +6,7 @@
 const H = { ins: 'Instrucciones', cert: 'Certificados', env: 'Envíos', sol: 'Solicitantes', res: 'Resumen', lis: 'Listas' };
 const COL = { azul: '#1f4e78', azulSuave: '#dce6f1', banda: '#edf2f8', auto: '#eceff3', ejemplo: '#808080' };
 const ZONA = 'America/Lima';
+const MEDIO_DIARIO = 'Envío diario';
 const DNI_CERT = 4, DNI_ENV = 8; // columna del DNI en cada hoja
 
 function onOpen() {
@@ -13,6 +14,7 @@ function onOpen() {
     .addItem('Nuevo certificado', 'irACertificados')
     .addItem('Copiar nombre del PDF', 'copiarNombrePdf')
     .addItem('Preparar correo de envío', 'prepararCorreo')
+    .addItem('Envío diario a Epidemiología', 'envioDiario')
     .addItem('Ver envíos', 'irAEnvios')
     .addToUi();
 }
@@ -120,24 +122,59 @@ function copiarNombrePdf() {
     .setHeight(Math.min(70 + 46 * filas.length, 420)), 'Copiar nombre del PDF');
 }
 
-function prepararCorreo() {
-  const filas = filasSeleccionadas_();
-  if (!filas) return;
-  const ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi();
-  const lis = ss.getSheetByName(H.lis), sol = ss.getSheetByName(H.sol);
+/** Solicitantes registrados: nombre, área y correo. */
+function solicitantes_() {
+  const sol = SpreadsheetApp.getActive().getSheetByName(H.sol);
+  return sol.getRange(2, 1, Math.max(sol.getLastRow() - 1, 1), 3).getDisplayValues()
+    .filter(r => r[0]).map(r => ({ nombre: r[0], area: r[1], correo: r[2] }));
+}
+
+/** Abre el diálogo de correo: modo 'pedido' (responde una solicitud) o 'diario' (envío diario a Epidemiología). */
+function abrirCorreo_(filas, extra) {
+  const ss = SpreadsheetApp.getActive(), lis = ss.getSheetByName(H.lis);
   const col = c => lis.getRange(c + '2:' + c + '30').getValues().map(r => r[0]).filter(String);
+  const diario = extra.modo === 'diario';
   const t = HtmlService.createTemplateFromFile('Correo');
-  t.datos = JSON.stringify({
+  t.datos = JSON.stringify(Object.assign({
+    modo: 'pedido',
     codigo: siguienteCodigo_(),
     filas: filas,
     personal: col('E'),
-    medios: col('D'),
-    solicitantes: sol.getRange(2, 1, Math.max(sol.getLastRow() - 1, 1), 3).getDisplayValues()
-      .filter(r => r[0]).map(r => ({ nombre: r[0], area: r[1], correo: r[2] })),
+    medios: diario ? [MEDIO_DIARIO] : col('D').filter(m => m !== MEDIO_DIARIO),
+    solicitantes: solicitantes_(),
     cc: [lis.getRange('H2').getValue(), lis.getRange('H3').getValue()].filter(String).join('; '),
     hoy: Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd'),
-  }).replace(/</g, '\\x3c');
-  ui.showModalDialog(t.evaluate().setWidth(760).setHeight(560), 'Preparar correo de envío');
+  }, extra)).replace(/</g, '\\x3c');
+  SpreadsheetApp.getUi().showModalDialog(t.evaluate().setWidth(760).setHeight(560),
+    diario ? 'Envío diario a Epidemiología' : 'Preparar correo de envío');
+}
+
+function prepararCorreo() {
+  const filas = filasSeleccionadas_();
+  if (filas) abrirCorreo_(filas, {});
+}
+
+/** Envío diario a Epidemiología: certificados recibidos en una fecha, para el destinatario de Listas!H4. */
+function envioDiario() {
+  const nombre = String(SpreadsheetApp.getActive().getSheetByName(H.lis).getRange('H4').getValue()).trim();
+  const s = solicitantes_().filter(x => x.nombre.trim().toLowerCase() === nombre.toLowerCase())[0];
+  if (!nombre || !s) {
+    SpreadsheetApp.getUi().alert('En la hoja Listas, celda H4, escriba el destinatario del envío diario tal como figura en la hoja Solicitantes.');
+    return;
+  }
+  abrirCorreo_(filasPorFecha(Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd')), { modo: 'diario', diario: s });
+}
+
+/** También lo llama el diálogo: certificados con esa fecha de recepción (AAAA-MM-DD), sin repetir DNI. */
+function filasPorFecha(iso) {
+  const hoja = SpreadsheetApp.getActive().getSheetByName(H.cert), n = ultimaFila_(hoja, DNI_CERT) - 1;
+  if (n < 1) return [];
+  const rango = hoja.getRange(2, 1, n, 10), val = rango.getValues(), vistos = {};
+  return rango.getDisplayValues().filter((v, i) => {
+    const f = val[i][1];
+    if (!v[3] || vistos[v[3]] || !(f instanceof Date) || Utilities.formatDate(f, ZONA, 'yyyy-MM-dd') !== iso) return false;
+    return (vistos[v[3]] = true);
+  }).map(v => ({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9] }));
 }
 
 /** Llamado desde el diálogo: anota en Envíos una fila por certificado y guarda al solicitante si es nuevo. */
@@ -225,16 +262,16 @@ function armarListas_(lis) {
     ['Tipo de documento', 'Origen', 'Sí / No', 'Medio del pedido', 'Personal de Archivo', '', 'Configuración', 'Valor'],
     ['Certificado de Defunción', 'Hospitalización', 'Sí', 'WhatsApp', 'Personal 1', '', 'Correo genérico de la Unidad (CC)', ''],
     ['Informe de Defunción', 'Emergencia', 'No', 'Correo institucional', 'Personal 2', '', 'Correo de la Jefatura (CC)', ''],
-    ['Ambos', '', '', 'Presencial', 'Personal 3', '', '', ''],
+    ['Ambos', '', '', 'Presencial', 'Personal 3', '', 'Destinatario del envío diario (como en Solicitantes)', ''],
     ['', '', '', 'Documento / Memorando', 'Personal 4', '', '', ''],
     ['', '', '', 'Teléfono', 'Personal 5', '', '', ''],
-    ['', '', '', '', 'Personal 6', '', '', ''],
+    ['', '', '', 'Envío diario', 'Personal 6', '', '', ''],
     ['', '', '', '', 'Practicante (P)', '', '', ''],
   ];
   lis.getRange(1, 1, datos.length, 8).setValues(datos);
   encabezado_(lis.getRange('A1:E1'));
   encabezado_(lis.getRange('G1:H1'));
-  lis.getRange('H2:H3').setBackground('#fff2cc');
+  lis.getRange('H2:H4').setBackground('#fff2cc');
   lis.setColumnWidths(1, 5, 200).setColumnWidth(6, 30).setColumnWidth(7, 240).setColumnWidth(8, 260);
   lis.getRange('A10').setValue('Puede agregar opciones al final de cada columna. Los correos de CC se usan al preparar el correo de envío.')
     .setFontColor(COL.ejemplo).setFontStyle('italic');
@@ -258,13 +295,13 @@ function armarCertificados_(cert, lis) {
   ];
   tabla_(cert, cols);
   cert.getRange('A1').setFormula('={"N.º";ARRAYFORMULA(IF(D2:D="","",ROW(D2:D)-1))}');
-  // APELLIDOS-NOMBRES_HC_DNI_AAAA-MM-DD.pdf, sin tildes ni Ñ
+  // APELLIDOS-NOMBRES_HC_DNI_AAAA-MM-DD, sin tildes ni Ñ ni extensión (el escáner agrega .pdf)
   const sinTildes = 'SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(UPPER(TRIM(E2:E)),' +
     '"Á","A"),"É","E"),"Í","I"),"Ó","O"),"Ú","U"),"Ü","U"),"Ñ","N")';
   cert.getRange('J1').setFormula(
     '={"Nombre del PDF (automático)";ARRAYFORMULA(IF((D2:D="")+(E2:E="")+(F2:F=""),"",' +
     'REGEXREPLACE(REGEXREPLACE(' + sinTildes + ',"[^A-Z0-9]+","-"),"^-|-$","")' +
-    '&IF(C2:C="","","_"&C2:C)&"_"&D2:D&"_"&YEAR(F2:F)&"-"&TEXT(MONTH(F2:F),"00")&"-"&TEXT(DAY(F2:F),"00")&".pdf"))}');
+    '&IF(C2:C="","","_"&C2:C)&"_"&D2:D&"_"&YEAR(F2:F)&"-"&TEXT(MONTH(F2:F),"00")&"-"&TEXT(DAY(F2:F),"00")))}');
   cert.getRange('C2:D').setNumberFormat('@');
   ['B', 'F', 'K'].forEach(c => fecha_(cert, c));
   lista_(cert, 'G', lis.getRange('A2:A30'));
@@ -383,6 +420,7 @@ function armarInstrucciones_(ins) {
     ['4. Pulse "1. Crear borrador en Gmail": el correo queda en Borradores con Para, CC, asunto y cuerpo.', ''],
     ['5. En Gmail, adjunte los PDF de la lista y envíelo. Luego pulse "2. Registrar envío": se anota solo, y si el solicitante es nuevo se guarda en Solicitantes.', ''],
     ['6. Para ubicar un envío, busque su código en la hoja Envíos o en el correo (Ctrl + F).', ''],
+    ['7. Envío diario a Epidemiología: menú Registro > Envío diario a Epidemiología. Elija la fecha de recepción; si ese día no hubo certificados, no se envía nada.', ''],
     ['', ''],
     ['Colores', 's'],
     ['Gris: se calcula solo, no escribir. Rojo: certificado no escaneado. Amarillo: falta entregar a Epidemiología.', ''],

@@ -15,9 +15,9 @@ DATOS = {
     'codigo': 'ENV-2026-0007',
     'filas': [
         {'dni': '12345678', 'nombre': 'PÉREZ GÓMEZ, Juan', 'tipo': 'Certificado de Defunción',
-         'pdf': 'PEREZ-GOMEZ-JUAN_001234_12345678_2026-11-18.pdf'},
+         'pdf': 'PEREZ-GOMEZ-JUAN_001234_12345678_2026-11-18'},
         {'dni': '87654321', 'nombre': 'QUISPE MAMANI, Rosa', 'tipo': 'Informe de Defunción',
-         'pdf': 'QUISPE-MAMANI-ROSA_005678_87654321_2026-11-20.pdf'},
+         'pdf': 'QUISPE-MAMANI-ROSA_005678_87654321_2026-11-20'},
     ],
     'personal': ['Personal 1', 'Personal 2'],
     'medios': ['WhatsApp', 'Correo institucional', 'Presencial'],
@@ -55,6 +55,15 @@ def capturar(nombre, contenido, ancho, alto):
 
 for nombre, js in ESTADOS.items():
     capturar(nombre, html.replace('</body>', '<script>' + js + '</script></body>'), 744, 521)
+
+# Envío diario a Epidemiología: mismo diálogo en modo 'diario', con un destinatario ficticio.
+DIARIO = dict(DATOS, modo='diario', medios=['Envío diario'], hoy='2026-12-03',
+              diario={'nombre': 'Dr. Luis Ramos', 'area': 'Epidemiología', 'correo': 'epidemiologia@institucion.gob.pe'})
+html_diario = (RAIZ / 'src' / 'Correo.html').read_text(encoding='utf-8')
+html_diario = html_diario.replace('<?!= datos ?>', json.dumps(DIARIO, ensure_ascii=False)).replace('<script>', STUB + '<script>', 1)
+html_diario = html_diario.replace('<body>', '<body style="padding:12px 16px 14px;box-sizing:border-box">')
+capturar('envio-diario.png', html_diario.replace('</body>', "<script>el('por').value='Personal 1'; el('vista').open=true; armar();"
+                                                     "document.querySelector('main').scrollTop=150;</script></body>"), 744, 521)
 
 # Diálogo "Copiar nombre del PDF": lo arma copiarNombrePdf() de Codigo.gs; se ejecuta con Node y datos ficticios.
 NODE = """

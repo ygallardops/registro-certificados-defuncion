@@ -42,9 +42,10 @@ flowchart LR
 ## Qué hace
 
 - Completa la fecha de recepción al escribir el DNI.
-- Genera el nombre del PDF sin tildes ni Ñ: `APELLIDOS-NOMBRES_HC_DNI_AAAA-MM-DD.pdf` (fecha de fallecimiento).
+- Genera el nombre del PDF sin tildes ni Ñ: `APELLIDOS-NOMBRES_HC_DNI_AAAA-MM-DD` (fecha de fallecimiento; la extensión `.pdf` la agrega el escáner).
 - Asigna un código de envío correlativo por año y evita códigos duplicados cuando registran varias personas a la vez.
 - Arma el asunto y el cuerpo del correo a partir de los certificados seleccionados y de los datos del pedido.
+- Prepara el envío diario a Epidemiología con los certificados recibidos en una fecha, sin seleccionar filas; si ese día no hubo certificados, no deja enviar nada.
 - Crea el borrador en el Gmail de quien envía, con su firma configurada en Gmail.
 - Recuerda a los solicitantes: el que se registra una vez completa solo su área y su correo la próxima vez.
 - Cuenta en el Resumen los certificados recibidos por tipo y origen, los escaneados, los entregados y los correos enviados de cualquier mes.
@@ -68,7 +69,7 @@ flowchart LR
 2. En <kbd>Extensiones</kbd> → <kbd>Apps Script</kbd>, pegar [`src/Codigo.gs`](src/Codigo.gs) en `Código.gs` y crear un archivo HTML llamado `Correo` con el contenido de [`src/Correo.html`](src/Correo.html).
 3. En <kbd>Servicios</kbd>, agregar **Gmail API** (identificador `Gmail`). Se usa para poner la firma en el borrador.
 4. Ejecutar la función `configurar` desde el editor: crea las seis hojas. Solo funciona con la hoja vacía.
-5. En la hoja Listas, escribir el personal del área y los dos correos de CC.
+5. En la hoja Listas, escribir el personal del área, los dos correos de CC y, en H4, el destinatario del envío diario tal como figura en Solicitantes.
 
 <details>
 <summary>Alternativa: subir el código con clasp</summary>
@@ -105,6 +106,7 @@ Todo se hace desde el menú <kbd>Registro</kbd> de la hoja:
 | Nuevo certificado | Lleva a la primera fila libre de Certificados |
 | Copiar nombre del PDF | Muestra el nombre del PDF de las filas seleccionadas con un botón para copiarlo |
 | Preparar correo de envío | Abre el diálogo con los certificados seleccionados |
+| Envío diario a Epidemiología | Abre el diálogo con los certificados recibidos en la fecha elegida (por defecto, hoy), para el destinatario de Listas!H4 |
 | Ver envíos | Lleva a la primera fila libre de Envíos |
 
 En el diálogo, completar el solicitante, el medio y la fecha del pedido, el correo de destino y quién envía. El botón principal avanza en dos pasos:
