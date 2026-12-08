@@ -1,8 +1,8 @@
 # Registro de Certificados de Defunción
 
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-![Google Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-4285F4?logo=google&logoColor=white)
-![Sin dependencias](https://img.shields.io/badge/dependencias-0-brightgreen)
+[![Licencia MIT](.github/badges/licencia-mit.svg)](LICENSE)
+![Google Apps Script](.github/badges/google-apps-script.svg)
+![Sin dependencias](.github/badges/sin-dependencias.svg)
 
 Herramienta para llevar el control de los certificados de defunción que llegan al archivo clínico con las historias de Hospitalización y Emergencia, y de los envíos de sus copias escaneadas por correo institucional.
 
