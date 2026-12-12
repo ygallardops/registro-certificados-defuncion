@@ -21,6 +21,7 @@ Registra cada certificado con un nombre de PDF estandarizado, y prepara el corre
 - [Estructura](#estructura)
 - [Versiones](#versiones)
 - [Datos](#datos)
+- [Caso de estudio](#caso-de-estudio)
 - [Licencia](#licencia)
 
 ## Cómo funciona
@@ -154,6 +155,10 @@ Los certificados, envíos y solicitantes viven en la hoja y en el Drive de quien
 
 > [!WARNING]
 > Los certificados de defunción contienen datos personales y de salud. Los PDF escaneados no deben subirse aquí.
+
+## Caso de estudio
+
+El problema, las decisiones, los resultados y los límites de este proyecto están explicados en [su caso de estudio](https://yersongallardo.com/proyectos/registro-certificados-defuncion/), en mi sitio [yersongallardo.com](https://yersongallardo.com/).
 
 ## Licencia
 
