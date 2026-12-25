@@ -18,6 +18,7 @@ Registra cada certificado con un nombre de PDF estandarizado, y prepara el corre
 - [Hojas](#hojas)
 - [Instalación](#instalación)
 - [Uso](#uso)
+- [Arquitectura](#arquitectura)
 - [Estructura](#estructura)
 - [Versiones](#versiones)
 - [Datos](#datos)
@@ -124,6 +125,17 @@ Las capturas usan datos ficticios. Se regeneran con `python docs/capturas/genera
 
 > [!TIP]
 > Para ubicar un envío, busque su código en la hoja Envíos o en el correo enviado.
+
+## Arquitectura
+
+[![Personas, hoja de cálculo, script, diálogo de envío y Gmail](docs/arquitectura/1-uso-del-registro.png)](docs/arquitectura/1-uso-del-registro.png)
+
+| Diagrama | Qué responde |
+| --- | --- |
+| [Uso del registro](docs/arquitectura/1-uso-del-registro.png) | Qué partes tiene y qué ocurre al usarlo (C4, contenedores) |
+| [Desarrollo y publicación](docs/arquitectura/2-publicacion.png) | Cómo llega un cambio a la hoja en uso |
+
+Se editan en [`arquitectura.drawio`](docs/arquitectura/arquitectura.drawio), una página por diagrama.
 
 ## Estructura
 
