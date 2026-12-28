@@ -76,6 +76,15 @@ function siguienteCodigo_() {
   return pref + String(max + 1).padStart(4, '0');
 }
 
+/** Fecha de una celda como AAAA-MM-DD, o '' si está vacía o no es fecha. */
+function fechaIso_(f) { return f instanceof Date ? Utilities.formatDate(f, ZONA, 'yyyy-MM-dd') : ''; }
+
+/** Ordena por fecha de fallecimiento; sin fecha, al final. */
+function porFallecimiento_(filas) {
+  const orden = r => r.fall || '9999';
+  return filas.sort((a, b) => orden(a) < orden(b) ? -1 : orden(a) > orden(b) ? 1 : 0);
+}
+
 /** Certificados seleccionados en la hoja Certificados (sin repetir DNI), o null si no hay ninguno. */
 function filasSeleccionadas_() {
   const ui = SpreadsheetApp.getUi(), hoja = SpreadsheetApp.getActive().getActiveSheet();
@@ -85,10 +94,11 @@ function filasSeleccionadas_() {
   }
   const filas = [], vistos = {};
   hoja.getActiveRangeList().getRanges().forEach(r => {
-    hoja.getRange(r.getRow(), 1, r.getNumRows(), 10).getDisplayValues().forEach((v, i) => {
+    const rango = hoja.getRange(r.getRow(), 1, r.getNumRows(), 10), val = rango.getValues();
+    rango.getDisplayValues().forEach((v, i) => {
       if (r.getRow() + i < 2 || !v[3] || vistos[v[3]]) return;
       vistos[v[3]] = true;
-      filas.push({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9] });
+      filas.push({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9], fall: fechaIso_(val[i][5]) });
     });
   });
   if (!filas.length) {
@@ -151,7 +161,7 @@ function abrirCorreo_(filas, extra) {
 
 function prepararCorreo() {
   const filas = filasSeleccionadas_();
-  if (filas) abrirCorreo_(filas, {});
+  if (filas) abrirCorreo_(porFallecimiento_(filas), {});
 }
 
 /** Envío diario a Epidemiología: certificados recibidos en una fecha, para el destinatario de Listas!H4. */
@@ -170,12 +180,9 @@ function filasPorFecha(iso) {
   const hoja = SpreadsheetApp.getActive().getSheetByName(H.cert), n = ultimaFila_(hoja, DNI_CERT) - 1;
   if (n < 1) return [];
   const rango = hoja.getRange(2, 1, n, 10), val = rango.getValues(), vistos = {};
-  const aIso = f => f instanceof Date ? Utilities.formatDate(f, ZONA, 'yyyy-MM-dd') : '';
-  const orden = r => r.fall || '9999'; // sin fecha de fallecimiento: al final
-  return rango.getDisplayValues()
-    .map((v, i) => ({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9], fall: aIso(val[i][5]), rec: aIso(val[i][1]) }))
-    .filter(r => r.dni && r.rec === iso && !vistos[r.dni] && (vistos[r.dni] = true))
-    .sort((a, b) => orden(a) < orden(b) ? -1 : orden(a) > orden(b) ? 1 : 0);
+  return porFallecimiento_(rango.getDisplayValues()
+    .map((v, i) => ({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9], fall: fechaIso_(val[i][5]), rec: fechaIso_(val[i][1]) }))
+    .filter(r => r.dni && r.rec === iso && !vistos[r.dni] && (vistos[r.dni] = true)));
 }
 
 /** Llamado desde el diálogo: anota en Envíos una fila por certificado y guarda al solicitante si es nuevo. */

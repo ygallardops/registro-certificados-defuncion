@@ -46,7 +46,7 @@ flowchart LR
 - Completa la fecha de recepción al escribir el DNI.
 - Genera el nombre del PDF sin tildes ni Ñ: `APELLIDOS-NOMBRES_HC_DNI_AAAA-MM-DD` (fecha de fallecimiento; la extensión `.pdf` la agrega el escáner).
 - Asigna un código de envío correlativo por año y evita códigos duplicados cuando registran varias personas a la vez.
-- Arma el asunto y el cuerpo del correo a partir de los certificados seleccionados y de los datos del pedido.
+- Arma el asunto y el cuerpo del correo a partir de los certificados seleccionados, agrupados por fecha de fallecimiento, y de los datos del pedido.
 - Prepara el envío diario a Epidemiología con los certificados recibidos en una fecha, agrupados por fecha de fallecimiento y sin seleccionar filas; si ese día no hubo certificados, no deja enviar nada.
 - Crea el borrador en el Gmail de quien envía, con su firma configurada en Gmail.
 - Recuerda a los solicitantes: el que se registra una vez completa solo su área y su correo la próxima vez.

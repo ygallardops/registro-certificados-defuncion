@@ -132,14 +132,14 @@
     var items = D.filas.map(function (r, i) {
       return (i + 1) + '. ' + r.nombre + ' – DNI ' + r.dni + (r.tipo === 'Informe de Defunción' ? ' (Informe de Defunción)' : '');
     });
-    var lista = D.modo === 'diario' ? agrupar(items) : items.join(NL);
+    var lista = agrupar(items);
     if (D.modo === 'diario') { armarDiario(n, lista); el('resumen').textContent = el('asunto').value || '(sin certificados)'; return; }
     el('asunto').value = 'Envío de ' + (n === 1 ? 'copia de certificado' : 'copias de certificados') +
       ' de defunción [' + D.codigo + ']';
     el('cuerpo').value = (el('sol').value || 'Dr(a). [Apellido]') + ':' + NL + NL +
       'Buen día. Atendiendo a su solicitud realizada ' + frase + ' el ' + dmy(el('fecha').value) +
       ', adjunto copia escaneada ' + (n === 1 ? 'del siguiente certificado' : 'de los siguientes certificados') +
-      ' de defunción:' + NL + NL + lista + NL + NL +
+      ' de defunción' + (n === 1 ? '' : ', ordenados por fecha de fallecimiento') + ':' + NL + NL + lista + NL + NL +
       'Código de envío: ' + D.codigo + NL + NL + 'Atentamente,';
     el('resumen').textContent = el('asunto').value;
   }
