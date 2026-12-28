@@ -165,16 +165,17 @@ function envioDiario() {
   abrirCorreo_(filasPorFecha(Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd')), { modo: 'diario', diario: s });
 }
 
-/** También lo llama el diálogo: certificados con esa fecha de recepción (AAAA-MM-DD), sin repetir DNI. */
+/** También lo llama el diálogo: certificados con esa fecha de recepción (AAAA-MM-DD), sin repetir DNI, por fecha de fallecimiento. */
 function filasPorFecha(iso) {
   const hoja = SpreadsheetApp.getActive().getSheetByName(H.cert), n = ultimaFila_(hoja, DNI_CERT) - 1;
   if (n < 1) return [];
   const rango = hoja.getRange(2, 1, n, 10), val = rango.getValues(), vistos = {};
-  return rango.getDisplayValues().filter((v, i) => {
-    const f = val[i][1];
-    if (!v[3] || vistos[v[3]] || !(f instanceof Date) || Utilities.formatDate(f, ZONA, 'yyyy-MM-dd') !== iso) return false;
-    return (vistos[v[3]] = true);
-  }).map(v => ({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9] }));
+  const aIso = f => f instanceof Date ? Utilities.formatDate(f, ZONA, 'yyyy-MM-dd') : '';
+  const orden = r => r.fall || '9999'; // sin fecha de fallecimiento: al final
+  return rango.getDisplayValues()
+    .map((v, i) => ({ dni: v[3], nombre: v[4], tipo: v[6], pdf: v[9], fall: aIso(val[i][5]), rec: aIso(val[i][1]) }))
+    .filter(r => r.dni && r.rec === iso && !vistos[r.dni] && (vistos[r.dni] = true))
+    .sort((a, b) => orden(a) < orden(b) ? -1 : orden(a) > orden(b) ? 1 : 0);
 }
 
 /** Llamado desde el diálogo: anota en Envíos una fila por certificado y guarda al solicitante si es nuevo. */
@@ -213,7 +214,7 @@ function crearBorrador(p) {
   } catch (e) { /* sin servicio Gmail o sin firma: el borrador sale sin firma */ }
   GmailApp.createDraft(p.para, p.asunto, p.cuerpo, {
     cc: p.cc.replace(/;/g, ','),
-    htmlBody: '<div>' + esc(p.cuerpo).replace(/\n/g, '<br>') + '</div>' + (firma ? '<br>' + firma : ''),
+    htmlBody: '<div>' + esc(p.cuerpo).replace(/^(Fallecidos el |Sin fecha de fallecimiento).*$/gm, '<b>$&</b>').replace(/\n/g, '<br>') + '</div>' + (firma ? '<br>' + firma : ''),
   });
 }
 

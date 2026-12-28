@@ -15,9 +15,9 @@ DATOS = {
     'codigo': 'ENV-2026-0007',
     'filas': [
         {'dni': '12345678', 'nombre': 'PÉREZ GÓMEZ, Juan', 'tipo': 'Certificado de Defunción',
-         'pdf': 'PEREZ-GOMEZ-JUAN_001234_12345678_2026-11-18'},
+         'pdf': 'PEREZ-GOMEZ-JUAN_001234_12345678_2026-11-18', 'fall': '2026-11-18'},
         {'dni': '87654321', 'nombre': 'QUISPE MAMANI, Rosa', 'tipo': 'Informe de Defunción',
-         'pdf': 'QUISPE-MAMANI-ROSA_005678_87654321_2026-11-20'},
+         'pdf': 'QUISPE-MAMANI-ROSA_005678_87654321_2026-11-20', 'fall': '2026-11-20'},
     ],
     'personal': ['Personal 1', 'Personal 2'],
     'medios': ['WhatsApp', 'Correo institucional', 'Presencial'],

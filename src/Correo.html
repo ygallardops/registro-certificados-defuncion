@@ -99,12 +99,25 @@
       return esc(r.pdf || '(sin nombre de PDF: falta fecha de fallecimiento)'); }).join('<br>') : '(ninguno)';
   }
 
+  // Las filas llegan ordenadas por fecha de fallecimiento: un subtítulo por cada fecha.
+  function agrupar(items) {
+    var grupos = [];
+    D.filas.forEach(function (r, i) {
+      var g = grupos[grupos.length - 1];
+      if (!g || g.fall !== r.fall) grupos.push(g = { fall: r.fall, items: [] });
+      g.items.push(items[i]);
+    });
+    return grupos.map(function (g) {
+      return (g.fall ? 'Fallecidos el ' + dmy(g.fall) : 'Sin fecha de fallecimiento') + ' (' + g.items.length + ')' + NL + g.items.join(NL);
+    }).join(NL + NL);
+  }
+
   function armarDiario(n, lista) {
     var fecha = dmy(el('fecha').value);
     el('asunto').value = n ? 'Certificados de defunción del ' + fecha + ' – envío diario [' + D.codigo + ']' : '';
     el('cuerpo').value = n ? el('sol').value + ':' + NL + NL + 'Buen día. Le envío la copia escaneada ' +
       (n === 1 ? 'del certificado de defunción recibido' : 'de los certificados de defunción recibidos') +
-      ' en Archivo el ' + fecha + ':' + NL + NL + lista + NL + NL + 'Total: ' + n + (n === 1 ? ' certificado' : ' certificados') +
+      ' en Archivo el ' + fecha + (n === 1 ? '' : ', ordenados por fecha de fallecimiento') + ':' + NL + NL + lista + NL + NL + 'Total: ' + n + (n === 1 ? ' certificado' : ' certificados') +
       '. Código de envío: ' + D.codigo + '.' + NL + NL + 'Atentamente,' : '';
     if (buscando) { el('accion').disabled = true; aviso('', 'Buscando certificados…'); return; }
     if (paso === 1) {
@@ -116,9 +129,10 @@
   function armar() {
     var n = D.filas.length, medio = el('medio').value;
     var frase = FRASE[medio] || (medio ? 'por ' + medio.toLowerCase() : 'por [medio]');
-    var lista = D.filas.map(function (r, i) {
+    var items = D.filas.map(function (r, i) {
       return (i + 1) + '. ' + r.nombre + ' – DNI ' + r.dni + (r.tipo === 'Informe de Defunción' ? ' (Informe de Defunción)' : '');
-    }).join(NL);
+    });
+    var lista = D.modo === 'diario' ? agrupar(items) : items.join(NL);
     if (D.modo === 'diario') { armarDiario(n, lista); el('resumen').textContent = el('asunto').value || '(sin certificados)'; return; }
     el('asunto').value = 'Envío de ' + (n === 1 ? 'copia de certificado' : 'copias de certificados') +
       ' de defunción [' + D.codigo + ']';
